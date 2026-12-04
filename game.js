@@ -156,7 +156,7 @@
   const bossList = () => G && G.chal ? Array.from({ length: G.bossIdx + 1 }, (_, i) => chalBoss(i)) : D().bosses || BOSSES;
   const lastBoss = () => D().last || '검은 별똥별';
   // 익스트림은 하드를 한 번 깨야 열려요 (테스트 모드에선 늘 열림)
-  const xOpen = () => testOn || !!store.get('chii_clear_hard', false) || store.get(K_REC, []).some((r) => r.mode === 'hard' && r.win);
+  const xOpen = () => testOn || !!store.get('chii_clear_hard', false) || store.get(K_REC, []).some((r) => r.mode === 'hard' && r.win && !r.noq);
   const ALLIES = [{ art: 'ode', name: '오데' }, { art: 'thrower', name: '초록 도깨비' }];
   const WEAP = {
     sickle: { name: '풀베기 낫', ic: 'sickle', desc: (l) => `몸 주위를 한 바퀴 휘둘러요 · 피해 ${14 + 4 * (l - 1)} · ${(1.3 - 0.1 * (l - 1)).toFixed(1)}초마다` },
@@ -205,6 +205,7 @@
     rakko: { name: '랏코', weapon: 'sword', speed: 1.1, herbMul: 1, hp: 125, passive: '토벌 고수', pdesc: '체력 125 · 모든 피해 +10% · 보스에게 +10% 더 · 해달의 칼', locked: true }, // 2026-11-24 너프 (140 · +20% · 보스 +30%)
   };
   let testOn = false; // 테스트 모드 (비밀번호로 켜요 · 이 창을 닫으면 꺼져요)
+  let noqOn = false; // 노퀴즈 모드 (잠금 코드로 켜요 · 이 창을 닫으면 꺼져요): 문제 없이 레벨업마다 바로 카드 · 기록엔 '노퀴즈' 표시 · 해금은 안 돼요
   const isUnlocked = (k) => testOn || !CHARS[k].locked || !!store.get('chii_unlock_' + k, false);
   let selChar = store.get('chii_char', 'chiikawa');
   const hardBonus = () => xOpen(); // 하드 클리어(또는 테스트 모드) → 강화
@@ -552,7 +553,7 @@
       t: 0, clock: 0,
       player: { x: 0, y: 0, px: 0, py: 0, r: 14, hp: charHp(selChar), max: charHp(selChar), inv: 0, fx: 1, fy: 0, moving: false, hurtT: 0 },
       hpGhost: charHp(selChar), ghostHold: 0, car: { ok: selMode === 'extreme' && !!VEH[selChar], cd: 0, t: 0 }, vamp: false, bonus: hardBonus() && !!CHARS[selChar].bonus, sumo: { ok: false, cd: 0, t: 0, x: 0, y: 0, drop: 0, tick: 0 }, slots: [], hx: {}, pickN: 0, pickAt: 0, hshots: [], puddles: [], epud: [],
-      mode: selMode === 'challenge' ? 'normal' : selMode, chal: selMode === 'challenge', char: selChar, weapons: Object.assign({ [CHARS[selChar].weapon]: 1 }, WEAP['rod_' + selChar] ? { ['rod_' + selChar]: 1 } : {}), subs: {},
+      mode: selMode === 'challenge' ? 'normal' : selMode, chal: selMode === 'challenge', noq: noqOn && !testOn, char: selChar, weapons: Object.assign({ [CHARS[selChar].weapon]: 1 }, WEAP['rod_' + selChar] ? { ['rod_' + selChar]: 1 } : {}), subs: {},
       wcd: { sickle: 0.4, sling: 0.3, bubble: 0, club: 0.6, sword: 0.5, zap: 0, boom: 0, mine: 0, rod_chiikawa: 0.8, rod_hachiware: 0.8, rod_usagi: 1, rod_rakko: 0.6, it_naruto: 0, it_tempura: 0, it_rocket: 0, top: 0 }, slash: null, rods: [],
       eshots: [], warns: [], fx: [], booms: [], mines: [], waves: [], whirl: null, items: [], tops: [], candies: [], orbA: 0,
       arena: null, biome: 0, biomeT: 0, evIdx: 0, pull: null, grabs: [],
@@ -1223,8 +1224,8 @@
     G.nums = G.nums.filter((n) => n.t < 0.75);
 
     // 테스트 모드: 문제 없이 바로 카드 고르기 (보스 문제는 건너뛰어요)
-    if (G.pendingBossQuiz && G.boss) { G.pendingBossQuiz = false; if (!G.test) { openQuiz('boss'); return; } }
-    if (G.xp >= G.need) { G.xp -= G.need; G.level++; G.need = needXp(G.level); if (G.test) openCards(3); else openQuiz('level'); }
+    if (G.pendingBossQuiz && G.boss) { G.pendingBossQuiz = false; if (!G.test && !G.noq) { openQuiz('boss'); return; } }
+    if (G.xp >= G.need) { G.xp -= G.need; G.level++; G.need = needXp(G.level); if (G.test || G.noq) openCards(3); else openQuiz('level'); }
   }
 
   function nearestN(x, y, r, n) {
@@ -2676,7 +2677,7 @@
   }
   function openCards(n) {
     setState('cards');
-    $('cardsTitle').innerHTML = ico('sparkle') + (G.test ? '하나를 골라요' : '정답! 하나를 골라요'); $('cardList').classList.remove('helpers'); $('cardsPanel').style.maxWidth = '760px';
+    $('cardsTitle').innerHTML = ico('sparkle') + (G.test || G.noq ? '하나를 골라요' : '정답! 하나를 골라요'); $('cardList').classList.remove('helpers'); $('cardsPanel').style.maxWidth = '760px';
     let o = Q.shuffle(cardOptions(), G.rng).slice(0, n);
     if (!o.length) o = [{ kind: 'heal' }];
     G.cardOpts = o; G.cardsAt = performance.now();
@@ -2720,7 +2721,7 @@
       date: new Date().toISOString(), nick: ($('nick').value || '').trim() || '이름없음', win, cause: win ? '성공' : cause,
       clock: Math.floor(G.clock), kills: G.kills, level: G.level, n: s.n, correct: s.correct, avgSec: +s.avgSec.toFixed(1),
       reaskN: s.reaskN, reaskCorrect: s.reaskCorrect, byTag: s.byTag,
-      wrong: s.wrong.map((w) => ({ tag: w.tag, q: w.q, chosen: w.chosen, ans: w.ans })), seed: G.seed, char: G.char, mode: G.chal ? 'challenge' : G.mode,
+      wrong: s.wrong.map((w) => ({ tag: w.tag, q: w.q, chosen: w.chosen, ans: w.ans })), seed: G.seed, char: G.char, mode: G.chal ? 'challenge' : G.mode, noq: !!G.noq,
     };
     let unlockedNow = null;
     if (G.test) {
@@ -2731,15 +2732,15 @@
       document.querySelectorAll('#result .unlock, #result .meet').forEach((el) => el.remove());
       testBar(); show('result'); return;
     }
-    if (win) for (const k in CHARS) if (CHARS[k].locked && !isUnlocked(k)) { store.set('chii_unlock_' + k, true); unlockedNow = k; }
-    const xNow = win && G.mode === 'hard' && !xOpen();
-    if (win && G.mode === 'hard') store.set('chii_clear_hard', true);
+    if (win && !G.noq) for (const k in CHARS) if (CHARS[k].locked && !isUnlocked(k)) { store.set('chii_unlock_' + k, true); unlockedNow = k; }
+    const xNow = win && !G.noq && G.mode === 'hard' && !xOpen();
+    if (win && !G.noq && G.mode === 'hard') store.set('chii_clear_hard', true); // 노퀴즈 승리는 익스트림·랏코를 열지 않아요
     const all = store.get(K_REC, []);
     all.push(rec);
     store.set(K_REC, all.slice(-300));
 
     $('resIco').innerHTML = ico(win ? 'trophy' : 'skull');
-    $('resTitle').textContent = G.chal ? CHARS[G.char].name + ' · 챌린지 · ' + fmt(G.clock) + ' 버텼어요!' : CHARS[G.char].name + ' · ' + DIFF[G.mode].name + ' · ' + (win ? '토벌 성공! ' + lastBoss() + '을(를) 물리쳤어요' : '토벌 실패 · ' + cause);
+    $('resTitle').textContent = (G.noq ? '[노퀴즈] ' : '') + (G.chal ? CHARS[G.char].name + ' · 챌린지 · ' + fmt(G.clock) + ' 버텼어요!' : CHARS[G.char].name + ' · ' + DIFF[G.mode].name + ' · ' + (win ? '토벌 성공! ' + lastBoss() + '을(를) 물리쳤어요' : '토벌 실패 · ' + cause));
     const pct = s.n ? Math.round(s.rate * 100) + '%' : '-';
     $('resStat').innerHTML = [
       ['버틴 시간', G.chal ? fmt(G.clock) : fmt(G.clock) + ' / ' + fmt(T.RUN), 'clock'], ['쓰러뜨린 보스', G.chal ? G.bossesBeaten + '마리' : `${G.bossesBeaten} / ${bossList().length}`, 'crown'], ['쫓아낸 몬스터', G.kills, 'monster'], ['레벨', G.level, 'gem'],
@@ -2772,14 +2773,14 @@
   // 챌린지 랭킹: 이 기기에 저장 (버틴 시간 → 쫓아낸 몬스터 순) · 상위 50개
   const K_RANK = 'chii_chal_rank_v1';
   function addRank(r) {
-    const list = store.get(K_RANK, []), me = { nick: r.nick, char: r.char, t: r.clock, kills: r.kills, date: r.date };
+    const list = store.get(K_RANK, []), me = { nick: r.nick, char: r.char, t: r.clock, kills: r.kills, date: r.date, noq: r.noq };
     list.push(me); list.sort((a, b) => b.t - a.t || b.kills - a.kills);
     store.set(K_RANK, list.slice(0, 50));
     return { list, pos: list.indexOf(me) };
   }
   function rankHtml(list, pos, title) {
     if (!list.length) return '<div class="rank"><p class="sub">아직 챌린지 기록이 없어요.</p></div>';
-    const row = (r, i) => `<tr${i === pos ? ' class="me"' : ''}><td>${i < 3 ? ico('trophy') : ''}${i + 1}위</td><td>${escapeHtml(r.nick)}</td><td>${(CHARS[r.char] || CHARS.chiikawa).name}</td><td><b>${fmt(r.t)}</b></td><td>${r.kills}</td></tr>`;
+    const row = (r, i) => `<tr${i === pos ? ' class="me"' : ''}><td>${i < 3 ? ico('trophy') : ''}${i + 1}위</td><td>${escapeHtml(r.nick)}${r.noq ? ' <span class="noqtag">노퀴즈</span>' : ''}</td><td>${(CHARS[r.char] || CHARS.chiikawa).name}</td><td><b>${fmt(r.t)}</b></td><td>${r.kills}</td></tr>`;
     const head = pos === 0 ? `${ico('party')} 새 1등!` : pos > 0 ? `내 순위 ${pos + 1}위` : '';
     return `<div class="rank"><h2>${ico('trophy')}${title || '챌린지 랭킹'} ${head ? `<span class="sub">· ${head}</span>` : ''}</h2><table><tr><th>순위</th><th>별명</th><th>캐릭터</th><th>버틴 시간</th><th>쫓아낸 몬스터</th></tr>` +
       list.slice(0, 10).map(row).join('') + (pos >= 10 ? row(list[pos], pos) : '') + '</table></div>';
@@ -2791,7 +2792,7 @@
     $('recTable').innerHTML = rk + '<table><tr><th>날짜</th><th>별명</th><th>캐릭터</th><th>모드</th><th>결과</th><th>시간</th><th>정답률</th><th>평균</th><th>틀린 유형</th></tr>' +
       all.slice(0, 100).map((r) => {
         const wt = {}; r.wrong.forEach((w) => { wt[w.tag] = (wt[w.tag] || 0) + 1; });
-        return `<tr><td>${r.date.slice(5, 16).replace('T', ' ')}</td><td>${escapeHtml(r.nick)}</td><td>${(CHARS[r.char] || CHARS.chiikawa).name}</td><td>${(DIFF[r.mode] || DIFF.hard).name}</td><td>${escapeHtml(r.cause)}</td><td>${fmt(r.clock)}</td>` +
+        return `<tr><td>${r.date.slice(5, 16).replace('T', ' ')}</td><td>${escapeHtml(r.nick)}</td><td>${(CHARS[r.char] || CHARS.chiikawa).name}</td><td>${(DIFF[r.mode] || DIFF.hard).name}${r.noq ? ' · 노퀴즈' : ''}</td><td>${escapeHtml(r.cause)}</td><td>${fmt(r.clock)}</td>` +
           `<td>${r.n ? Math.round((r.correct / r.n) * 100) : 0}% (${r.correct}/${r.n})</td><td>${r.avgSec}초</td>` +
           `<td>${Object.keys(wt).map((t) => escapeHtml(t) + ' ' + wt[t]).join(', ')}</td></tr>`;
       }).join('') + '</table>';
@@ -3683,6 +3684,7 @@
     if (selMode === 'extreme' && !xOpen()) selMode = 'hard';
     newRun();
     if (G.car.ok) setTimeout(() => { if (G && state === 'play') toast(usingTouch ? `오른쪽 아래 ${VEH[G.char].name} 버튼: 10초 동안 빠르고 단단해요` : `Shift 키: ${VEH[G.char].name}를 타면 10초 동안 1.5배 빠르고 피해 -20%`, 5000); }, 2500);
+    if (G.noq) toast('노퀴즈 모드: 문제 없이 레벨업마다 바로 카드를 골라요', 4000);
     if (testOn) { G.test = true; G.qaInv = true; toast('테스트 모드: 문제 없이 · 무적 켬 · 왼쪽 버튼으로 시간·보스·레벨 조절', 4500); }
     ['title', 'result', 'err', 'pause', 'settings', 'how', 'note', 'revEnd', 'dex'].forEach(hide); rv = null;
     setState('play');
@@ -4028,15 +4030,31 @@
     if (!bar.hidden) $('tbInv').textContent = '무적 ' + (G.qaInv ? '켬' : '끔');
     $('testBtn').textContent = testOn ? '테스트 모드 켜짐 (끄기)' : '테스트 모드';
     $('testBtn').classList.toggle('on', testOn);
-    $('startBtn').lastChild.textContent = testOn ? '테스트 시작' : '모험 시작';
+    $('startBtn').lastChild.textContent = testOn ? '테스트 시작' : noqOn ? '노퀴즈로 시작' : '모험 시작';
+    $('noqBtn').textContent = noqOn ? '노퀴즈 켜짐 (끄기)' : '노퀴즈';
+    $('noqBtn').classList.toggle('on', noqOn);
+  }
+  const NOQ_HASH = '76t093'; // 노퀴즈 잠금 코드의 해시
+  let gateFor = 'test';
+  function openGate(k) {
+    gateFor = k; $('xgIn').value = ''; $('xgMsg').textContent = '';
+    $('xgTitle').textContent = k === 'noq' ? '노퀴즈 모드' : '테스트 모드';
+    $('xgDesc').textContent = k === 'noq' ? '문제 없이 플레이해요. 레벨업하면 바로 카드를 골라요. 기록에는 "노퀴즈"로 남고, 익스트림·랏코는 열리지 않아요.' : '문제 없이 · 무적으로 · 시간과 보스를 바로 옮기며 플레이해요. 기록에는 남지 않아요.';
+    $('xgLabel').textContent = k === 'noq' ? '잠금 코드' : '비밀번호';
+    show('xgate');
   }
   function tryTest() {
-    if (gateHash($('xgIn').value) === TEST_HASH) { testOn = true; hide('xgate'); Snd.play('ok'); refreshTitle(); testBar(); toast('테스트 모드를 켰어요. 랏코도 고를 수 있어요'); }
-    else { Snd.play('no'); $('xgMsg').textContent = '비밀번호가 달라요.'; const p = $('xgate').querySelector('.panel'); p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); $('xgIn').select(); }
+    if (gateFor === 'noq' && gateHash($('xgIn').value) === NOQ_HASH) { noqOn = true; hide('xgate'); Snd.play('ok'); testBar(); toast('노퀴즈 모드를 켰어요. 문제 없이 플레이해요'); return; }
+    if (gateFor === 'test' && gateHash($('xgIn').value) === TEST_HASH) { testOn = true; hide('xgate'); Snd.play('ok'); refreshTitle(); testBar(); toast('테스트 모드를 켰어요. 랏코도 고를 수 있어요'); }
+    else { Snd.play('no'); $('xgMsg').textContent = gateFor === 'noq' ? '잠금 코드가 달라요.' : '비밀번호가 달라요.'; const p = $('xgate').querySelector('.panel'); p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); $('xgIn').select(); }
   }
   $('testBtn').addEventListener('click', () => {
     if (testOn) { testOn = false; if (!isUnlocked(selChar)) selChar = 'chiikawa'; refreshTitle(); testBar(); toast('테스트 모드를 껐어요'); return; }
-    $('xgIn').value = ''; $('xgMsg').textContent = ''; show('xgate');
+    openGate('test');
+  });
+  $('noqBtn').addEventListener('click', () => {
+    if (noqOn) { noqOn = false; testBar(); toast('노퀴즈 모드를 껐어요'); return; }
+    openGate('noq');
   });
   $('xgGo').addEventListener('click', tryTest);
   $('xgIn').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); tryTest(); } });

@@ -288,7 +288,7 @@ body.big #toast,body.big #banner span{font-size:22px}
 .mode.on.m-hard{border-color:#c0392b;background:#fdecea;box-shadow:0 0 0 4px rgba(192,57,43,.2)}
 @media (max-width:520px){.mode{grid-template-columns:1fr;justify-items:center;text-align:center;padding:6px 4px}.mode .ico{grid-row:auto;width:24px;height:24px}.mode .nm{font-size:17px;white-space:nowrap}.mode .ds{font-size:12px;white-space:nowrap}}
 .tbtn{font-family:var(--font);font-size:13px;margin-left:8px;padding:2px 10px;border-radius:999px;border:2px solid var(--line);background:#fff;color:var(--soft);cursor:pointer;vertical-align:middle}
-.tbtn.on{border-color:#5b3aa8;background:#e6dcfb;color:#5b3aa8}
+.tbtn.on{border-color:#5b3aa8;background:#e6dcfb;color:#5b3aa8}#noqBtn.on{border-color:#c98a1a;background:#fff1b8;color:#8a5a0a}.noqtag{font-size:12px;padding:1px 6px;border-radius:999px;background:#fff1b8;color:#8a5a0a;border:1px solid #e0c070}
 #testBar{position:fixed;left:max(10px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:6px;background:rgba(255,250,243,.88);border:3px solid #5b3aa8;border-radius:16px;padding:8px;font-family:var(--font)}
 #testBar[hidden]{display:none}
 #testBar b{color:#5b3aa8;font-size:14px;text-align:center}
@@ -448,7 +448,7 @@ body.big #toast,body.big #banner span{font-size:22px}
     <div class="tp-right">
       <p class="sec">누구와 모험할까요?</p>
       <div class="chars" id="charList"></div>
-      <p class="sec">난이도 <button class="tbtn" id="testBtn" type="button">테스트 모드</button></p>
+      <p class="sec">난이도 <button class="tbtn" id="testBtn" type="button">테스트 모드</button><button class="tbtn" id="noqBtn" type="button">노퀴즈</button></p>
       <div class="modes" id="modeList" role="group" aria-label="난이도"></div>
       <button class="btn start" id="startBtn" data-focus><i data-ico="play"></i>모험 시작</button>
     </div>
@@ -587,9 +587,9 @@ body.big #toast,body.big #banner span{font-size:22px}
 <!-- 테스트 모드 비밀번호 -->
 <div class="ov dim top2" id="xgate">
   <div class="panel" style="max-width:400px;text-align:center">
-    <div class="badge-ico"><i data-ico="key"></i></div><h2>테스트 모드</h2>
-    <p class="sub">문제 없이 · 무적으로 · 시간과 보스를 바로 옮기며 플레이해요. 기록에는 남지 않아요.</p>
-    <label for="xgIn" style="text-align:left">비밀번호</label>
+    <div class="badge-ico"><i data-ico="key"></i></div><h2 id="xgTitle">테스트 모드</h2>
+    <p class="sub" id="xgDesc">문제 없이 · 무적으로 · 시간과 보스를 바로 옮기며 플레이해요. 기록에는 남지 않아요.</p>
+    <label for="xgIn" style="text-align:left" id="xgLabel">비밀번호</label>
     <input type="password" id="xgIn" autocomplete="off" enterkeyhint="go">
     <p class="sub" id="xgMsg" style="color:var(--red);min-height:22px"></p>
     <div class="row"><button class="btn" id="xgGo"><i data-ico="key"></i>켜기</button><button class="btn gray" data-close="xgate">닫기</button></div>
@@ -779,14 +779,14 @@ body.big #toast,body.big #banner span{font-size:22px}
   </div>
 </div>
 
-<script>window.BUILD = '20261127a'; // 고칠 때마다 바꿔요: 브라우저가 옛 그림·코드를 쓰지 않게</script>
-<script src="icons.js?v=20261127a"></script>
-<script src="audio/manifest.js?v=20261127a"></script>
-<script src="art/manifest.js?v=20261127a"></script>
-<script src="companions.js?v=20261127a"></script>
-<script src="questions.js?v=20261127a"></script>
-<script src="mathq.js?v=20261127a"></script>
-<script src="quiz.js?v=20261127a"></script>
-<script src="game.js?v=20261127a"></script>
+<script>window.BUILD = '20261204a'; // 고칠 때마다 바꿔요: 브라우저가 옛 그림·코드를 쓰지 않게</script>
+<script src="icons.js?v=20261204a"></script>
+<script src="audio/manifest.js?v=20261204a"></script>
+<script src="art/manifest.js?v=20261204a"></script>
+<script src="companions.js?v=20261204a"></script>
+<script src="questions.js?v=20261204a"></script>
+<script src="mathq.js?v=20261204a"></script>
+<script src="quiz.js?v=20261204a"></script>
+<script src="game.js?v=20261204a"></script>
 </body>
 </html>
